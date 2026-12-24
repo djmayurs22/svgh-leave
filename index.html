@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#4F46E5">
+<title>Sai Vihar · Leave request</title>
+<!--
+  SVGH — L3: मुलींसाठी leave request form (gate वरचा QR). GitHub Pages वर ठेवायचा.
+  सगळी तपासणी Edge Function `leave-request` करतो; हे page फक्त माहिती गोळा करून पाठवतं.
+  Database ची कोणतीही key / यादी इथे नाही.
+-->
+<style>
+  :root {
+    /* SVGH app चेच रंग (theme tokens — एकदाच इथे) */
+    --primary: #4F46E5; --primary-container: #EEF2FF; --on-primary-container: #3730A3;
+    --bg: #F8FAFC; --surface: #FFFFFF; --text: #0F172A; --text-2: #334155; --muted: #64748B;
+    --outline: #94A3B8; --outline-variant: #E2E8F0;
+    --ok-bg: #D1FAE5; --ok: #047857; --warn-bg: #FEF3C7; --warn: #92400E; --err-bg: #FEE2E2; --err: #991B1B;
+    --wa: #047857;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: Roboto, "Noto Sans Devanagari", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px;
+    position: sticky; top: 0; z-index: 2; padding-top: max(14px, env(safe-area-inset-top)); }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; flex: 1; }
+  .lang { background: transparent; color: #fff; border: 1px solid rgba(255,255,255,.7); border-radius: 12px;
+    padding: 4px 10px; font-size: 13px; cursor: pointer; }
+  main { max-width: 480px; margin: 0 auto; padding: 14px 14px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--surface); border: 1px solid var(--outline-variant); border-radius: 14px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px; }
+  .h { color: var(--primary); font-weight: 600; font-size: 15px; margin: 0; }
+  .sm { font-size: 13px; color: var(--text-2); margin: 0; line-height: 1.5; }
+  .muted { color: var(--muted); }
+  label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
+  input[type=tel], input[type=text], input[type=date] { font: inherit; font-size: 16px; padding: 11px 12px; border: 1px solid var(--outline);
+    border-radius: 6px; background: var(--surface); color: var(--text); width: 100%; }
+  input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+  .btn { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 22px; padding: 12px 16px; cursor: pointer;
+    background: var(--primary); color: #fff; width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn.out { background: transparent; color: var(--primary); border: 1px solid var(--outline); }
+  .btn.wa { background: var(--wa); text-decoration: none; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: inherit; font-size: 14px; font-weight: 500; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--outline);
+    background: var(--surface); color: var(--text-2); cursor: pointer; min-height: 38px; }
+  .chip[aria-pressed=true] { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); }
+  .chip[aria-pressed=true]::before { content: "✓ "; }
+  .note { border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin: 0; }
+  .note.ok { background: var(--ok-bg); color: var(--ok); }
+  .note.warn { background: var(--warn-bg); color: var(--warn); }
+  .note.err { background: var(--err-bg); color: var(--err); }
+  .me { background: var(--primary-container); border-radius: 10px; padding: 12px; display: flex; gap: 12px; align-items: center; }
+  .av { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff; display: flex; align-items: center;
+    justify-content: center; font-weight: 600; flex: none; font-size: 17px; }
+  .big { font-size: 17px; font-weight: 600; margin: 0; color: var(--text); }
+  .center { text-align: center; align-items: center; }
+  .tick { font-size: 46px; line-height: 1; color: var(--ok); }
+  .hidden { display: none !important; }
+  .row { display: flex; gap: 8px; }
+  .link { color: var(--primary); text-decoration: underline; background: none; border: 0; font: inherit; font-size: 13px; padding: 0; cursor: pointer; }
+  .spin { width: 18px; height: 18px; border: 2px solid rgba(255,255,255,.5); border-top-color: #fff; border-radius: 50%; animation: s 0.8s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  footer { text-align: center; font-size: 12px; color: var(--muted); padding: 4px 0 12px; }
+</style>
+</head>
+<body>
+<header>
+  <span aria-hidden="true">🏠</span>
+  <h1 id="t_title">Sai Vihar · Leave request</h1>
+  <button class="lang" id="langBtn" type="button">English</button>
+</header>
+
+<main>
+  <!-- 0. Location -->
+  <section id="locBox" class="card">
+    <p class="note warn" id="locMsg">…</p>
+    <button class="btn out hidden" id="locRetry" type="button"></button>
+    <p class="sm muted hidden" id="locChrome"><span id="t_inapp"></span> <a class="link" id="chromeLink" href="#"></a></p>
+  </section>
+
+  <!-- 1. Verify -->
+  <section id="step1" class="card hidden">
+    <p class="h" id="t_who"></p>
+    <label class="f"><span id="t_mobile"></span>
+      <input type="tel" id="mobile" inputmode="numeric" autocomplete="tel" maxlength="14" placeholder="98XXXXXXXX">
+    </label>
+    <label class="f"><span id="t_room"></span>
+      <input type="text" id="room" inputmode="text" maxlength="10" autocomplete="off" placeholder="101">
+    </label>
+    <p class="note err hidden" id="err1"></p>
+    <button class="btn" id="verifyBtn" type="button"></button>
+    <p class="sm muted" id="t_numberhint"></p>
+  </section>
+
+  <!-- 2. Details -->
+  <section id="step2" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="me">
+      <span class="av" id="avatar">?</span>
+      <div style="flex:1">
+        <p class="big" id="meName"></p>
+        <p class="sm" id="meRoom"></p>
+      </div>
+      <button class="link" id="notMe" type="button"></button>
+    </div>
+    <p class="note warn hidden" id="pendingNote"></p>
+    <div class="card">
+      <p class="h" id="t_when"></p>
+      <div class="chips" id="retChips"></div>
+      <input type="date" id="retDate" class="hidden">
+      <p class="sm" id="retText"></p>
+
+      <p class="h" id="t_where"></p>
+      <div class="chips" id="destChips"></div>
+      <input type="text" id="destOther" class="hidden" maxlength="60">
+
+      <p class="h" id="t_reason"></p>
+      <div class="chips" id="reasonChips"></div>
+      <input type="text" id="reasonOther" class="hidden" maxlength="80">
+
+      <p class="note err hidden" id="err2"></p>
+      <button class="btn" id="sendBtn" type="button"></button>
+    </div>
+  </section>
+
+  <!-- 3. Sent -->
+  <section id="step3" class="hidden" style="display:flex;flex-direction:column;gap:12px">
+    <div class="card center">
+      <div class="tick" aria-hidden="true">✔</div>
+      <p class="big" id="sentRef"></p>
+      <p class="sm" id="sentAt"></p>
+      <p class="note warn hidden" id="sentConsent"></p>
+      <p class="sm" id="t_laststep"></p>
+    </div>
+    <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener"></a>
+    <p class="sm muted" style="text-align:center" id="t_safe"></p>
+  </section>
+
+  <!-- form बंद -->
+  <section id="closedBox" class="card hidden"><p class="note err" id="closedMsg"></p></section>
+
+  <footer id="t_privacy"></footer>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  // ───────── सेटिंग ─────────
+  const FN_URL = "https://pupcvltarijnnjwuappx.supabase.co/functions/v1/leave-request";
+  const MOCK = new URLSearchParams(location.search).get("mock") === "1";   // फक्त test साठी (server ला काहीच जात नाही)
+
+  // app मधल्या chips सारखेच (LeaveMessages.REASON_CHIPS): [English, मराठी लेबल, साठवला जाणारा मजकूर]
+  const REASONS = [
+    ["Going home", "घरी जाणे", "घरी जाण्यासाठी"],
+    ["Festival", "सण", "सणासाठी"],
+    ["Holidays", "सुट्टी", "सुट्टीसाठी"],
+    ["Medical", "वैद्यकीय", "वैद्यकीय कारणासाठी"],
+    ["Family function", "कौटुंबिक कार्यक्रम", "कौटुंबिक कार्यक्रमासाठी"],
+    ["College / exam work", "कॉलेज / परीक्षा", "कॉलेज / परीक्षेच्या कामासाठी"],
+    ["Personal work", "वैयक्तिक काम", "वैयक्तिक कामासाठी"],
+    ["Outing (same day)", "बाहेर फिरणे (त्याच दिवशी)", "बाहेर फिरण्यासाठी (त्याच दिवशी परत)"],
+  ];
+
+  const T = {
+    mr: {
+      title: "साई विहार · रजेचा अर्ज", lang: "English",
+      locWait: "📍 तुमची location घेत आहोत… परवानगी विचारल्यास Allow दाबा.",
+      locOk: "📍 Location मिळाली", locApprox: "📍 Location मिळाली (अंदाजे)",
+      locDenied: "Location आवश्यक आहे. परवानगी विचारल्यावर Allow दाबा. आधी Block केलं असेल तर: Chrome मध्ये वर 🔒 → Location → Allow, मग Retry दाबा.",
+      locOff: "फोनचं Location (GPS) बंद आहे. ते चालू करा आणि Retry दाबा.",
+      locNone: "हा browser location देत नाही. Chrome मध्ये उघडा.",
+      locTimeout: "Location मिळायला उशीर होतोय. खिडकीजवळ / बाहेर जाऊन Retry दाबा.",
+      retry: "पुन्हा प्रयत्न (Retry)", inapp: "Scanner app मध्ये उघडलं आहे का?", openChrome: "Chrome मध्ये उघडा",
+      who: "1. तुम्ही कोण?", mobile: "तुमचा मोबाईल नंबर", room: "रूम नंबर", verify: "पुढे (Verify)",
+      numberHint: "हॉस्टेलला दिलेला तुमचा स्वतःचा नंबर वापरा.",
+      notMe: "मी नाही", isYou: "हे तुम्हीच का?", roomWord: "रूम",
+      pending: "तुमचा एक अर्ज आधीच पाठवलेला आहे. पुन्हा पाठवला तर जुना बदलला जाईल.",
+      when: "2. परत केव्हा येणार?", today: "आज", tomorrow: "उद्या", days: (n) => `${n} दिवस`, pick: "📅 तारीख निवडा",
+      retLabel: "परत: ", chooseDate: "परत येण्याची तारीख निवडा.",
+      where: "कुठे जाणार?", home: "घर", other: "इतर", otherPlace: "कुठे जाणार ते लिहा", reason: "कारण", otherReason: "कारण लिहा",
+      send: "अर्ज पाठवा", sending: "पाठवत आहे…",
+      needWhere: "कुठे जाणार ते लिहा.", needReason: "कारण निवडा किंवा लिहा.",
+      sent: (r) => `अर्ज पाठवला · ${r}`,
+      consent: "तुम्ही घराव्यतिरिक्त / जास्त दिवसांसाठी जात आहात — हॉस्टेल तुमच्या पालकांशी बोलून मगच मंजुरी देईल.",
+      lastStep: "शेवटची पायरी: खालचं बटण दाबून WhatsApp message तुमच्याच नंबरवरून हॉस्टेलला पाठवा.",
+      wa: "WhatsApp वर पाठवा", safe: "सुखरूप प्रवास करा! 🙏",
+      privacy: "Location फक्त तुम्ही हॉस्टेलमधून निघालात हे नोंदवण्यासाठी एकदाच घेतली जाते.",
+      net: "Internet नाही किंवा server ला पोहोचता आलं नाही. पुन्हा प्रयत्न करा.",
+      errors: {
+        no_match: "मोबाईल नंबर किंवा रूम जुळले नाहीत. तपासून पुन्हा प्रयत्न करा.",
+        closed: "रजेचा form सध्या बंद आहे. कृपया हॉस्टेलशी संपर्क करा.",
+        location: "Location आवश्यक आहे. Allow करा आणि पुन्हा प्रयत्न करा.",
+        already_out: "तुमची रजा आधीच नोंदलेली आहे. काही बदल असेल तर हॉस्टेलशी संपर्क करा.",
+        too_many: "खूप वेळा प्रयत्न झाले. 15 मिनिटांनी पुन्हा प्रयत्न करा किंवा हॉस्टेलशी संपर्क करा.",
+        ambiguous: "कृपया हॉस्टेलशी संपर्क करून रजा कळवा.",
+        return_date: "परत येण्याची तारीख आज ते 30 दिवसांच्या आत निवडा.",
+        destination: "कुठे जाणार ते लिहा.",
+        server: "काहीतरी अडचण आली. पुन्हा प्रयत्न करा किंवा हॉस्टेलशी संपर्क करा.",
+      },
+    },
+    en: {
+      title: "Sai Vihar · Leave request", lang: "मराठी",
+      locWait: "📍 Getting your location… tap Allow if asked.",
+      locOk: "📍 Location found", locApprox: "📍 Location found (approximate)",
+      locDenied: "Location is required. Tap Allow when asked. If you blocked it: in Chrome tap 🔒 at the top → Location → Allow, then tap Retry.",
+      locOff: "Your phone's Location (GPS) is off. Turn it on and tap Retry.",
+      locNone: "This browser can't give location. Open in Chrome.",
+      locTimeout: "Location is taking long. Move near a window / outside and tap Retry.",
+      retry: "Retry location", inapp: "Opened inside a scanner app?", openChrome: "Open in Chrome",
+      who: "1. Who are you?", mobile: "Your mobile number", room: "Room number", verify: "Verify",
+      numberHint: "Use your own number given to the hostel.",
+      notMe: "Not me", isYou: "Is this you?", roomWord: "Room",
+      pending: "You already sent a request. Sending again will replace it.",
+      when: "2. When will you return?", today: "Today", tomorrow: "Tomorrow", days: (n) => `${n} days`, pick: "📅 Pick date",
+      retLabel: "Return: ", chooseDate: "Choose your return date.",
+      where: "Going to", home: "Home", other: "Other", otherPlace: "Write where you are going", reason: "Reason", otherReason: "Write the reason",
+      send: "Send request", sending: "Sending…",
+      needWhere: "Write where you are going.", needReason: "Choose or write a reason.",
+      sent: (r) => `Request sent · ${r}`,
+      consent: "You are not going home / going for many days — the hostel will talk to your parent before approving.",
+      lastStep: "Last step: tap the button below and send the WhatsApp message to the hostel from your own number.",
+      wa: "Send on WhatsApp", safe: "Have a safe journey! 🙏",
+      privacy: "Location is taken once, only to record that you left from the hostel.",
+      net: "No internet, or the server couldn't be reached. Please try again.",
+      errors: {
+        no_match: "Mobile number or room didn't match. Check and try again.",
+        closed: "The leave form is not open right now. Please contact the hostel.",
+        location: "Location is required. Allow location and try again.",
+        already_out: "You are already marked as on leave. Please contact the hostel.",
+        too_many: "Too many attempts. Please try again after 15 minutes, or contact the hostel.",
+        ambiguous: "Please contact the hostel to send your leave request.",
+        return_date: "Return date must be between today and 30 days from today.",
+        destination: "Write where you are going.",
+        server: "Something went wrong. Please try again or contact the hostel.",
+      },
+    },
+  };
+
+  // ───────── स्थिती ─────────
+  let lang = "mr";
+  try { lang = localStorage.getItem("svgh_lang") === "en" ? "en" : "mr"; } catch (_) {}
+  const S = { pos: null, locState: "wait", who: null, mobile: "", room: "", ret: null, retChip: null,
+              dest: "home", reason: null, sent: null, busy: false };
+
+  const $ = (id) => document.getElementById(id);
+  const t = () => T[lang];
+  const show = (el, on) => el.classList.toggle("hidden", !on);
+
+  // IST मधली आजची तारीख (फोनचं घड्याळ भारतीय वेळेवर असतं; server पुन्हा तपासतो)
+  function todayIso() {
+    const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000);
+    return d.toISOString().slice(0, 10);
+  }
+  function addDays(iso, n) {
+    const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
+  }
+  const dmy = (iso) => iso ? iso.split("-").reverse().join("-") : "";
+
+  // ───────── Location ─────────
+  function getLocation() {
+    S.locState = "wait"; S.pos = null; render();
+    if (!("geolocation" in navigator)) { S.locState = "none"; render(); return; }
+    let done = false;
+    const finish = (p) => {
+      if (done) return; done = true;
+      S.pos = { lat: p.coords.latitude, lng: p.coords.longitude, accuracy: p.coords.accuracy };
+      S.locState = p.coords.accuracy > 300 ? "approx" : "ok";
+      render();
+    };
+    const fail = (e) => {
+      if (done) return; done = true;
+      S.locState = e && e.code === 1 ? "denied" : e && e.code === 3 ? "timeout" : "off";
+      render();
+    };
+    navigator.geolocation.getCurrentPosition((p) => {
+      if (p.coords.accuracy <= 300) return finish(p);
+      // अंदाजे — थोडा वेळ अधिक अचूक location ची वाट (जास्तीत जास्त 8 सेकंद), मग जे मिळालं ते
+      let best = p;
+      const wid = navigator.geolocation.watchPosition((q) => {
+        if (q.coords.accuracy < best.coords.accuracy) best = q;
+        if (q.coords.accuracy <= 100) { navigator.geolocation.clearWatch(wid); finish(q); }
+      }, () => {}, { enableHighAccuracy: true, maximumAge: 0, timeout: 8000 });
+      setTimeout(() => { navigator.geolocation.clearWatch(wid); finish(best); }, 8000);
+    }, fail, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+  }
+
+  // ───────── Server ─────────
+  async function call(body) {
+    if (MOCK) return mock(body);
+    const res = await fetch(FN_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    let j = null; try { j = await res.json(); } catch (_) {}
+    if (!j) throw new Error("bad response");
+    return j;
+  }
+  function errText(j) {
+    return (j && t().errors[j.code]) || (j && j.message) || t().errors.server;
+  }
+
+  // ───────── कृती ─────────
+  async function verify() {
+    if (S.busy) return;
+    const mobile = $("mobile").value.replace(/\D/g, "").slice(-10);
+    const room = $("room").value.trim();
+    show($("err1"), false);
+    if (mobile.length !== 10 || !room) { $("err1").textContent = t().errors.no_match; show($("err1"), true); return; }
+    if (!S.pos) { $("err1").textContent = t().errors.location; show($("err1"), true); return; }
+    S.busy = true; render();
+    try {
+      const j = await call({ action: "verify", mobile, room, lat: S.pos.lat, lng: S.pos.lng, accuracy: S.pos.accuracy });
+      if (j.ok) { S.who = j; S.mobile = mobile; S.room = room; }
+      else if (j.code === "closed") { showClosed(errText(j)); }
+      else { $("err1").textContent = errText(j); show($("err1"), true); }
+    } catch (_) { $("err1").textContent = t().net; show($("err1"), true); }
+    S.busy = false; render();
+  }
+
+  async function send() {
+    if (S.busy) return;
+    show($("err2"), false);
+    const err = (m) => { $("err2").textContent = m; show($("err2"), true); };
+    if (!S.ret) return err(t().chooseDate);
+    const goingHome = S.dest === "home";
+    const destination = goingHome ? "" : $("destOther").value.trim();
+    if (!goingHome && destination.length < 2) return err(t().needWhere);
+    let reason = S.reason === "other" ? $("reasonOther").value.trim() : (S.reason !== null ? REASONS[S.reason][2] : "");
+    if (!reason) return err(t().needReason);
+    if (!S.pos) return err(t().errors.location);
+    S.busy = true; render();
+    try {
+      const j = await call({ action: "submit", mobile: S.mobile, room: S.room, lat: S.pos.lat, lng: S.pos.lng, accuracy: S.pos.accuracy,
+                             return_date: S.ret, going_home: goingHome, destination, reason });
+      if (j.ok) { S.sent = j; }
+      else if (j.code === "closed") { showClosed(errText(j)); }
+      else err(errText(j));
+    } catch (_) { err(t().net); }
+    S.busy = false; render();
+  }
+
+  function showClosed(msg) { $("closedMsg").textContent = msg; S.closed = true; }
+
+  function waLink(j) {
+    const lines = [
+      `🏠 LEAVE REQUEST · ${j.ref}`,
+      `नाव: ${j.name} (रूम ${j.room})`,
+      `निघाले: ${j.requested_at}`,
+      `परत: ${j.return_date}`,
+      `ठिकाण: ${j.destination}`,
+      j.reason ? `कारण: ${j.reason}` : null,
+      j.at_hostel === true ? "📍 At hostel ✓" : j.at_hostel === false ? `📍 Away (${j.distance_m >= 1000 ? (j.distance_m / 1000).toFixed(1) + " km" : j.distance_m + " m"})` : null,
+    ].filter(Boolean);
+    const num = (j.wa_number || "").replace(/\D/g, "");
+    return `https://wa.me/91${num}?text=${encodeURIComponent(lines.join("\n"))}`;
+  }
+
+  // ───────── रचना ─────────
+  function chip(label, pressed, onClick) {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", pressed ? "true" : "false");
+    b.addEventListener("click", () => { show($("err2"), false); onClick(); });   // निवड बदलली → जुनी चूक लपवा
+    return b;
+  }
+
+  function render() {
+    const L = t();
+    document.documentElement.lang = lang;
+    $("t_title").textContent = L.title; $("langBtn").textContent = L.lang;
+    $("t_privacy").textContent = L.privacy;
+
+    // location
+    const lm = $("locMsg");
+    const ls = S.locState;
+    lm.className = "note " + (ls === "ok" || ls === "approx" ? "ok" : ls === "wait" ? "warn" : "err");
+    lm.textContent = { wait: L.locWait, ok: L.locOk, approx: L.locApprox, denied: L.locDenied, off: L.locOff, none: L.locNone, timeout: L.locTimeout }[ls];
+    const bad = ["denied", "off", "none", "timeout"].includes(ls);
+    show($("locRetry"), bad && ls !== "none"); $("locRetry").textContent = L.retry;
+    show($("locChrome"), bad && /Android/i.test(navigator.userAgent));
+    $("t_inapp").textContent = L.inapp; $("chromeLink").textContent = L.openChrome;
+    $("chromeLink").href = "intent://" + location.host + location.pathname + location.search + "#Intent;scheme=https;package=com.android.chrome;end";
+
+    if (S.closed) {
+      show($("closedBox"), true); [$("step1"), $("step2"), $("step3"), $("locBox")].forEach((e) => show(e, false));
+      return;
+    }
+    const haveLoc = ls === "ok" || ls === "approx";
+    show($("locBox"), !S.sent);
+
+    // step 1
+    show($("step1"), haveLoc && !S.who && !S.sent);
+    $("t_who").textContent = L.who; $("t_mobile").textContent = L.mobile; $("t_room").textContent = L.room;
+    $("t_numberhint").textContent = L.numberHint;
+    const vb = $("verifyBtn"); vb.disabled = S.busy;
+    vb.innerHTML = ""; if (S.busy && !S.who) { const sp = document.createElement("span"); sp.className = "spin"; vb.append(sp); } else vb.textContent = L.verify;
+
+    // step 2
+    show($("step2"), haveLoc && !!S.who && !S.sent);
+    if (S.who) {
+      $("meName").textContent = S.who.name;
+      $("avatar").textContent = (S.who.name || "?").trim().charAt(0).toUpperCase();
+      $("meRoom").textContent = `${L.roomWord} ${S.who.room} · ${L.isYou}`;
+      $("notMe").textContent = L.notMe;
+      $("pendingNote").textContent = L.pending; show($("pendingNote"), !!S.who.pending);
+      $("t_when").textContent = L.when; $("t_where").textContent = L.where; $("t_reason").textContent = L.reason;
+
+      const today = todayIso();
+      const rc = $("retChips"); rc.innerHTML = "";
+      [[0, L.today], [1, L.tomorrow], [2, L.days(2)], [3, L.days(3)]].forEach(([n, lab]) =>
+        rc.append(chip(lab, S.retChip === n, () => { S.retChip = n; S.ret = addDays(today, n); show($("retDate"), false); render(); })));
+      rc.append(chip(L.pick, S.retChip === "pick", () => {
+        S.retChip = "pick"; const d = $("retDate"); d.min = today; d.max = addDays(today, 30);
+        if (!d.value) d.value = S.ret || addDays(today, 1); S.ret = d.value; show(d, true); render();
+        try { d.showPicker && d.showPicker(); } catch (_) {}
+      }));
+      show($("retDate"), S.retChip === "pick");
+      $("retText").innerHTML = ""; if (S.ret) { const b = document.createElement("b"); b.textContent = dmy(S.ret); $("retText").append(L.retLabel, b); }
+
+      const dc = $("destChips"); dc.innerHTML = "";
+      const homeLabel = S.who.home ? `${L.home} (${S.who.home})` : L.home;
+      dc.append(chip(homeLabel, S.dest === "home", () => { S.dest = "home"; render(); }));
+      dc.append(chip(L.other, S.dest === "other", () => { S.dest = "other"; render(); setTimeout(() => $("destOther").focus(), 0); }));
+      show($("destOther"), S.dest === "other"); $("destOther").placeholder = L.otherPlace;
+
+      const rcs = $("reasonChips"); rcs.innerHTML = "";
+      REASONS.forEach((r, i) => rcs.append(chip(lang === "mr" ? r[1] : r[0], S.reason === i, () => { S.reason = i; render(); })));
+      rcs.append(chip(L.other, S.reason === "other", () => { S.reason = "other"; render(); setTimeout(() => $("reasonOther").focus(), 0); }));
+      show($("reasonOther"), S.reason === "other"); $("reasonOther").placeholder = L.otherReason;
+
+      const sb = $("sendBtn"); sb.disabled = S.busy; sb.innerHTML = "";
+      if (S.busy) { const sp = document.createElement("span"); sp.className = "spin"; sb.append(sp, " " + L.sending); } else sb.textContent = L.send;
+    }
+
+    // step 3
+    show($("step3"), !!S.sent);
+    if (S.sent) {
+      $("sentRef").textContent = L.sent(S.sent.ref);
+      $("sentAt").textContent = S.sent.requested_at;
+      $("sentConsent").textContent = L.consent; show($("sentConsent"), !!S.sent.consent_needed);
+      $("t_laststep").textContent = L.lastStep; $("t_safe").textContent = L.safe;
+      const wa = $("waBtn"); wa.textContent = "🟢 " + L.wa; wa.href = waLink(S.sent);
+      show(wa, !!S.sent.wa_number);
+    }
+  }
+
+  // ───────── घटना ─────────
+  $("langBtn").addEventListener("click", () => { lang = lang === "mr" ? "en" : "mr"; try { localStorage.setItem("svgh_lang", lang); } catch (_) {} render(); });
+  $("locRetry").addEventListener("click", getLocation);
+  $("verifyBtn").addEventListener("click", verify);
+  $("room").addEventListener("keydown", (e) => { if (e.key === "Enter") verify(); });
+  $("notMe").addEventListener("click", () => { S.who = null; $("mobile").value = ""; $("room").value = ""; render(); $("mobile").focus(); });
+  $("retDate").addEventListener("change", (e) => { S.ret = e.target.value || null; render(); });
+  $("sendBtn").addEventListener("click", send);
+  ["destOther", "reasonOther", "retDate"].forEach((id) => $(id).addEventListener("input", () => show($("err2"), false)));
+  ["mobile", "room"].forEach((id) => $(id).addEventListener("input", () => show($("err1"), false)));
+
+  // ───────── test (?mock=1) — server ला काहीच जात नाही ─────────
+  function mock(body) {
+    return new Promise((ok) => setTimeout(() => {
+      if (body.mobile === "9000000000") return ok({ ok: false, code: "no_match" });
+      if (body.action === "verify") return ok({ ok: true, name: "Pranjal Kale", room: body.room, home: "Dadar", pending: false });
+      ok({ ok: true, id: 1, ref: "LR-0001", requested_at: "24-12-2026, 2:45 PM", name: "Pranjal Kale", room: body.room,
+           return_date: dmy(body.return_date), destination: body.going_home ? "घर (Dadar)" : body.destination, reason: body.reason,
+           at_hostel: true, distance_m: 12, consent_needed: !body.going_home, wa_number: "9545989889", hostel_name: "Sai Vihar Girl's Hostel" });
+    }, 400));
+  }
+
+  render();
+  getLocation();
+})();
+</script>
+</body>
+</html>
