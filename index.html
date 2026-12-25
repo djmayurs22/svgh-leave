@@ -35,7 +35,7 @@
   .sm { font-size: 13px; color: var(--text-2); margin: 0; line-height: 1.5; }
   .muted { color: var(--muted); }
   label.f { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
-  input[type=tel], input[type=text], input[type=date] { font: inherit; font-size: 16px; padding: 11px 12px; border: 1px solid var(--outline);
+  input[type=tel], input[type=text], input[type=date], input[type=time] { font: inherit; font-size: 16px; padding: 11px 12px; border: 1px solid var(--outline);
     border-radius: 6px; background: var(--surface); color: var(--text); width: 100%; }
   input:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
   .btn { font: inherit; font-size: 15px; font-weight: 600; border: 0; border-radius: 22px; padding: 12px 16px; cursor: pointer;
@@ -107,6 +107,14 @@
     </div>
     <p class="note warn hidden" id="pendingNote"></p>
     <div class="card">
+      <p class="h" id="t_out"></p>
+      <div class="chips" id="outChips"></div>
+      <input type="date" id="outDate" class="hidden">
+      <label class="f hidden" id="outTimeBox"><span id="t_outTime"></span>
+        <input type="time" id="outTime">
+      </label>
+      <p class="sm" id="outText"></p>
+
       <p class="h" id="t_when"></p>
       <div class="chips" id="retChips"></div>
       <input type="date" id="retDate" class="hidden">
@@ -177,7 +185,11 @@
       numberHint: "हॉस्टेलला दिलेला तुमचा स्वतःचा नंबर वापरा.",
       notMe: "मी नाही", isYou: "हे तुम्हीच का?", roomWord: "रूम",
       pending: "तुमचा एक अर्ज आधीच पाठवलेला आहे. पुन्हा पाठवला तर जुना बदलला जाईल.",
-      when: "2. परत केव्हा येणार?", today: "आज", tomorrow: "उद्या", days: (n) => `${n} दिवस`, pick: "📅 तारीख निवडा",
+      out: "2. केव्हा निघणार?", outNow: "आत्ता", outLater: "आज नंतर", outPick: "📅 तारीख", outTime: "निघण्याची वेळ",
+      outLabel: "निघणार: ", nowWord: "आत्ता", chooseOutTime: "निघण्याची वेळ निवडा.", chooseOutDate: "निघण्याची तारीख निवडा.",
+      outPast: "ही वेळ निघून गेली आहे. पुढची वेळ निवडा किंवा \"आत्ता\" निवडा.",
+      when: "3. परत केव्हा येणार?", today: "आज", tomorrow: "उद्या", days: (n) => `${n} दिवस`, pick: "📅 तारीख निवडा",
+      sameDay: "त्याच दिवशी", oneDay: "1 दिवस",
       retLabel: "परत: ", chooseDate: "परत येण्याची तारीख निवडा.",
       where: "कुठे जाणार?", home: "घर", other: "इतर", otherPlace: "कुठे जाणार ते लिहा", reason: "कारण", otherReason: "कारण लिहा",
       send: "अर्ज पाठवा", sending: "पाठवत आहे…",
@@ -196,6 +208,10 @@
         too_many: "खूप वेळा प्रयत्न झाले. 15 मिनिटांनी पुन्हा प्रयत्न करा किंवा हॉस्टेलशी संपर्क करा.",
         ambiguous: "कृपया हॉस्टेलशी संपर्क करून रजा कळवा.",
         return_date: "परत येण्याची तारीख आज ते 30 दिवसांच्या आत निवडा.",
+        out_time: "निघण्याची वेळ निवडा.",
+        out_date: "निघण्याची तारीख आज ते 7 दिवसांच्या आत निवडा.",
+        out_past: "ही वेळ निघून गेली आहे. पुढची वेळ निवडा किंवा \"आत्ता\" निवडा.",
+        return_before_out: "परत येण्याची तारीख निघण्याच्या तारखेच्या आधी असू शकत नाही.",
         destination: "कुठे जाणार ते लिहा.",
         server: "काहीतरी अडचण आली. पुन्हा प्रयत्न करा किंवा हॉस्टेलशी संपर्क करा.",
       },
@@ -213,7 +229,11 @@
       numberHint: "Use your own number given to the hostel.",
       notMe: "Not me", isYou: "Is this you?", roomWord: "Room",
       pending: "You already sent a request. Sending again will replace it.",
-      when: "2. When will you return?", today: "Today", tomorrow: "Tomorrow", days: (n) => `${n} days`, pick: "📅 Pick date",
+      out: "2. When are you leaving?", outNow: "Now", outLater: "Later today", outPick: "📅 Pick date", outTime: "Leaving time",
+      outLabel: "Leaving: ", nowWord: "Now", chooseOutTime: "Choose your leaving time.", chooseOutDate: "Choose your leaving date.",
+      outPast: "That time has already passed. Choose a later time, or choose \"Now\".",
+      when: "3. When will you return?", today: "Today", tomorrow: "Tomorrow", days: (n) => `${n} days`, pick: "📅 Pick date",
+      sameDay: "Same day", oneDay: "1 day",
       retLabel: "Return: ", chooseDate: "Choose your return date.",
       where: "Going to", home: "Home", other: "Other", otherPlace: "Write where you are going", reason: "Reason", otherReason: "Write the reason",
       send: "Send request", sending: "Sending…",
@@ -232,6 +252,10 @@
         too_many: "Too many attempts. Please try again after 15 minutes, or contact the hostel.",
         ambiguous: "Please contact the hostel to send your leave request.",
         return_date: "Return date must be between today and 30 days from today.",
+        out_time: "Choose your leaving time.",
+        out_date: "Leaving date must be within 7 days from today.",
+        out_past: "That time has already passed. Choose a later time, or choose \"Now\".",
+        return_before_out: "Return date can't be before the leaving date.",
         destination: "Write where you are going.",
         server: "Something went wrong. Please try again or contact the hostel.",
       },
@@ -242,6 +266,7 @@
   let lang = "mr";
   try { lang = localStorage.getItem("svgh_lang") === "en" ? "en" : "mr"; } catch (_) {}
   const S = { pos: null, locState: "wait", who: null, mobile: "", room: "", ret: null, retChip: null,
+              out: "now", outDate: null, outTime: "",   // v2.46.2 — केव्हा निघणार (default आत्ता)
               dest: "home", reason: null, sent: null, busy: false };
 
   const $ = (id) => document.getElementById(id);
@@ -249,9 +274,28 @@
   const show = (el, on) => el.classList.toggle("hidden", !on);
 
   // IST मधली आजची तारीख (फोनचं घड्याळ भारतीय वेळेवर असतं; server पुन्हा तपासतो)
+  // (v2.46.2: आधी रात्री 12 ते पहाटे 5:30 मध्ये कालची तारीख यायची — दुरुस्त)
   function todayIso() {
-    const d = new Date(Date.now() + (330 + new Date().getTimezoneOffset()) * 60000);
-    return d.toISOString().slice(0, 10);
+    return new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
+  }
+  /** IST मधली आत्ताची वेळ "HH:MM" */
+  function nowHmIst() {
+    return new Date(Date.now() + 330 * 60000).toISOString().slice(11, 16);
+  }
+  /** "17:05" → "5:05 PM" */
+  function hm12(hm) {
+    const [h, m] = hm.split(":").map(Number);
+    return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+  }
+  /** निघण्याची तारीख (आत्ता = आज) — परतीचे दिवस इथून मोजायचे */
+  function outBase() {
+    return S.out === "now" ? todayIso() : (S.outDate || todayIso());
+  }
+  /** परतीची निवड निघण्याच्या तारखेनुसार पुन्हा जुळवणे */
+  function syncRet() {
+    const base = outBase();
+    if (typeof S.retChip === "number") S.ret = addDays(base, S.retChip);
+    else if (S.retChip === "pick" && S.ret && S.ret < base) { S.ret = base; $("retDate").value = base; }
   }
   function addDays(iso, n) {
     const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
@@ -320,7 +364,15 @@
     if (S.busy) return;
     show($("err2"), false);
     const err = (m) => { $("err2").textContent = m; show($("err2"), true); };
+    let outAt = "";
+    if (S.out !== "now") {
+      if (!S.outDate) return err(t().chooseOutDate);
+      if (!/^\d{2}:\d{2}$/.test(S.outTime)) return err(t().chooseOutTime);
+      if (S.outDate === todayIso() && S.outTime < nowHmIst()) return err(t().outPast);
+      outAt = `${S.outDate}T${S.outTime}`;
+    }
     if (!S.ret) return err(t().chooseDate);
+    if (S.ret < outBase()) return err(t().errors.return_before_out);
     const goingHome = S.dest === "home";
     const destination = goingHome ? "" : $("destOther").value.trim();
     if (!goingHome && destination.length < 2) return err(t().needWhere);
@@ -330,7 +382,7 @@
     S.busy = true; render();
     try {
       const j = await call({ action: "submit", mobile: S.mobile, room: S.room, lat: S.pos.lat, lng: S.pos.lng, accuracy: S.pos.accuracy,
-                             return_date: S.ret, going_home: goingHome, destination, reason });
+                             return_date: S.ret, going_home: goingHome, destination, reason, out_at: outAt });
       if (j.ok) { S.sent = j; }
       else if (j.code === "closed") { showClosed(errText(j)); }
       else err(errText(j));
@@ -344,7 +396,7 @@
     const lines = [
       `🏠 LEAVE REQUEST · ${j.ref}`,
       `नाव: ${j.name} (रूम ${j.room})`,
-      `निघाले: ${j.requested_at}`,
+      j.planned_out ? `निघणार: ${j.planned_out}` : `निघाले: ${j.requested_at}`,
       `परत: ${j.return_date}`,
       `ठिकाण: ${j.destination}`,
       j.reason ? `कारण: ${j.reason}` : null,
@@ -402,19 +454,53 @@
       $("meRoom").textContent = `${L.roomWord} ${S.who.room} · ${L.isYou}`;
       $("notMe").textContent = L.notMe;
       $("pendingNote").textContent = L.pending; show($("pendingNote"), !!S.who.pending);
+      $("t_out").textContent = L.out; $("t_outTime").textContent = L.outTime;
       $("t_when").textContent = L.when; $("t_where").textContent = L.where; $("t_reason").textContent = L.reason;
 
       const today = todayIso();
-      const rc = $("retChips"); rc.innerHTML = "";
-      [[0, L.today], [1, L.tomorrow], [2, L.days(2)], [3, L.days(3)]].forEach(([n, lab]) =>
-        rc.append(chip(lab, S.retChip === n, () => { S.retChip = n; S.ret = addDays(today, n); show($("retDate"), false); render(); })));
-      rc.append(chip(L.pick, S.retChip === "pick", () => {
-        S.retChip = "pick"; const d = $("retDate"); d.min = today; d.max = addDays(today, 30);
-        if (!d.value) d.value = S.ret || addDays(today, 1); S.ret = d.value; show(d, true); render();
+      // v2.46.2 — केव्हा निघणार
+      const oc = $("outChips"); oc.innerHTML = "";
+      const setOut = (k, date) => { S.out = k; S.outDate = date; syncRet(); render(); };
+      oc.append(chip(L.outNow, S.out === "now", () => setOut("now", null)));
+      oc.append(chip(L.outLater, S.out === "later", () => setOut("later", today)));
+      oc.append(chip(L.tomorrow, S.out === "tom", () => setOut("tom", addDays(today, 1))));
+      oc.append(chip(L.outPick, S.out === "pick", () => {
+        const d = $("outDate"); d.min = today; d.max = addDays(today, 7);
+        if (!d.value) d.value = addDays(today, 2);
+        setOut("pick", d.value);
         try { d.showPicker && d.showPicker(); } catch (_) {}
       }));
+      show($("outDate"), S.out === "pick");
+      show($("outTimeBox"), S.out !== "now");
+      const ot = $("outText"); ot.innerHTML = "";
+      {
+        const b = document.createElement("b");
+        if (S.out === "now") b.textContent = L.nowWord;
+        else {
+          const dayWord = S.outDate === today ? L.today : S.outDate === addDays(today, 1) ? L.tomorrow : null;
+          b.textContent = (dayWord ? dayWord + " · " : "") + dmy(S.outDate || "") + (S.outTime ? ", " + hm12(S.outTime) : "");
+        }
+        ot.append(L.outLabel, b);
+      }
+
+      const base = outBase();
+      const rc = $("retChips"); rc.innerHTML = "";
+      const retLabels = base === today ? [L.today, L.tomorrow, L.days(2), L.days(3)] : [L.sameDay, L.oneDay, L.days(2), L.days(3)];
+      retLabels.forEach((lab, n) =>
+        rc.append(chip(lab, S.retChip === n, () => { S.retChip = n; S.ret = addDays(base, n); show($("retDate"), false); render(); })));
+      rc.append(chip(L.pick, S.retChip === "pick", () => {
+        S.retChip = "pick"; const d = $("retDate"); d.min = base; d.max = addDays(today, 30);
+        if (!d.value || d.value < base) d.value = S.ret && S.ret >= base ? S.ret : addDays(base, 1); S.ret = d.value; show(d, true); render();
+        try { d.showPicker && d.showPicker(); } catch (_) {}
+      }));
+      $("retDate").min = base;
       show($("retDate"), S.retChip === "pick");
-      $("retText").innerHTML = ""; if (S.ret) { const b = document.createElement("b"); b.textContent = dmy(S.ret); $("retText").append(L.retLabel, b); }
+      $("retText").innerHTML = "";
+      if (S.ret) {
+        const b = document.createElement("b"); b.textContent = dmy(S.ret);
+        const n = Math.round((Date.parse(S.ret + "T00:00:00Z") - Date.parse(base + "T00:00:00Z")) / 86400000);
+        $("retText").append(L.retLabel, b, n >= 1 ? ` (${n === 1 ? L.oneDay : L.days(n)})` : "");
+      }
 
       const dc = $("destChips"); dc.innerHTML = "";
       const homeLabel = S.who.home ? `${L.home} (${S.who.home})` : L.home;
@@ -435,7 +521,7 @@
     show($("step3"), !!S.sent);
     if (S.sent) {
       $("sentRef").textContent = L.sent(S.sent.ref);
-      $("sentAt").textContent = S.sent.requested_at;
+      $("sentAt").textContent = S.sent.requested_at + (S.sent.planned_out ? ` · ${L.outLabel}${S.sent.planned_out}` : "");
       $("sentConsent").textContent = L.consent; show($("sentConsent"), !!S.sent.consent_needed);
       $("t_laststep").textContent = L.lastStep; $("t_safe").textContent = L.safe;
       const wa = $("waBtn"); wa.textContent = "🟢 " + L.wa; wa.href = waLink(S.sent);
@@ -450,8 +536,11 @@
   $("room").addEventListener("keydown", (e) => { if (e.key === "Enter") verify(); });
   $("notMe").addEventListener("click", () => { S.who = null; $("mobile").value = ""; $("room").value = ""; render(); $("mobile").focus(); });
   $("retDate").addEventListener("change", (e) => { S.ret = e.target.value || null; render(); });
+  $("outDate").addEventListener("change", (e) => { S.outDate = e.target.value || null; syncRet(); render(); });
+  $("outTime").addEventListener("change", (e) => { S.outTime = e.target.value || ""; show($("err2"), false); render(); });
+  $("outTime").addEventListener("input", (e) => { S.outTime = e.target.value || ""; show($("err2"), false); });
   $("sendBtn").addEventListener("click", send);
-  ["destOther", "reasonOther", "retDate"].forEach((id) => $(id).addEventListener("input", () => show($("err2"), false)));
+  ["destOther", "reasonOther", "retDate", "outDate"].forEach((id) => $(id).addEventListener("input", () => show($("err2"), false)));
   ["mobile", "room"].forEach((id) => $(id).addEventListener("input", () => show($("err1"), false)));
 
   // ───────── test (?mock=1) — server ला काहीच जात नाही ─────────
@@ -459,7 +548,9 @@
     return new Promise((ok) => setTimeout(() => {
       if (body.mobile === "9000000000") return ok({ ok: false, code: "no_match" });
       if (body.action === "verify") return ok({ ok: true, name: "Pranjal Kale", room: body.room, home: "Dadar", pending: false });
-      ok({ ok: true, id: 1, ref: "LR-0001", requested_at: "24-12-2026, 2:45 PM", name: "Pranjal Kale", room: body.room,
+      if (body.out_at && body.return_date < body.out_at.slice(0, 10)) return ok({ ok: false, code: "return_before_out" });
+      const po = body.out_at ? `${dmy(body.out_at.slice(0, 10))}, ${hm12(body.out_at.slice(11, 16))}` : null;
+      ok({ ok: true, id: 1, ref: "LR-0001", requested_at: "24-12-2026, 2:45 PM", planned_out: po, name: "Pranjal Kale", room: body.room,
            return_date: dmy(body.return_date), destination: body.going_home ? "घर (Dadar)" : body.destination, reason: body.reason,
            at_hostel: true, distance_m: 12, consent_needed: !body.going_home, wa_number: "9545989889", hostel_name: "Sai Vihar Girl's Hostel" });
     }, 400));
